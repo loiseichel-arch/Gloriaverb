@@ -4,10 +4,14 @@
 # Files installed by macOS Installer are not quarantined, so nothing has to
 # be unblocked in the Terminal afterwards.
 #
-# usage: installer/mac/make_dmg.sh <Name> <version> <artefacts Release dir> <out dir>
+# usage: installer/mac/make_dmg.sh <Name> <version> <artefacts Release dir> <out dir> [old name]
+# [old name]: the plugin's previous name (Slapdash for GloriaSat...): each
+# package first deletes the old file of its own format, so hosts do not list
+# the plugin twice. (Format by format: a name that only changes case, such as
+# Gloriaverb -> GloriaVerb, is the same file on macOS.)
 set -euo pipefail
 
-NAME="$1"; VERSION="$2"; R="$3"; OUT="$4"
+NAME="$1"; VERSION="$2"; R="$3"; OUT="$4"; OLD="${5:-}"
 ID="com.planetgloria.$(echo "$NAME" | tr '[:upper:]' '[:lower:]')"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="$(mktemp -d)"
@@ -25,7 +29,14 @@ chmod +x "$WORK/scripts/postinstall"
 make_pkg () {   # key, bundle, install folder, title
     local key="$1" bundle="$2" dest="$3"
     [ -d "$bundle" ] || { echo "skip $key (no $bundle)" >&2; return 0; }
-    local root="$WORK/root-$key"
+    local root="$WORK/root-$key" scripts="$WORK/scripts-$key"
+    mkdir -p "$scripts"
+    cp "$WORK/scripts/postinstall" "$scripts/postinstall"
+    if [ -n "$OLD" ]; then
+        local ext="${bundle##*.}"
+        printf '#!/bin/bash\nrm -rf "%s/%s.%s"\nexit 0\n' "$dest" "$OLD" "$ext" > "$scripts/preinstall"
+        chmod +x "$scripts/preinstall"
+    fi
     mkdir -p "$root$dest"
     ditto "$bundle" "$root$dest/$(basename "$bundle")" >&2
     # Never "relocate" to an old copy found elsewhere on the disk.
@@ -33,7 +44,7 @@ make_pkg () {   # key, bundle, install folder, title
     i=0
     while /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$WORK/$key.plist" 2>/dev/null; do i=$((i+1)); done
     pkgbuild --root "$root" --component-plist "$WORK/$key.plist" --identifier "$ID.$key" --version "$VERSION" \
-             --install-location / --scripts "$WORK/scripts" "$WORK/pkgs/$key.pkg" >&2
+             --install-location / --scripts "$scripts" "$WORK/pkgs/$key.pkg" >&2
     echo "$key"
 }
 

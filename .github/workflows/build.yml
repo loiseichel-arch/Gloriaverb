@@ -1,7 +1,7 @@
-# Builds Gloriaverb at every push (or by hand from the Actions tab):
-#   Mac     : Gloriaverb-<version>-mac.dmg  (installer: VST3, AU, AAX, app;
+# Builds GloriaVerb at every push (or by hand from the Actions tab):
+#   Mac     : GloriaVerb-<version>-mac.dmg  (installer: VST3, AU, AAX, app;
 #             universal Apple Silicon + Intel, macOS 11+)
-#   Windows : Gloriaverb-<version>-windows-setup.exe  (VST3, AAX, app; 64-bit)
+#   Windows : GloriaVerb-<version>-windows-setup.exe  (VST3, AAX, app; 64-bit)
 # Both are in the "Artifacts" of each run. Pushing a tag like v0.3.0 also
 # publishes them on the repository's Releases page, where anyone can
 # download them without a GitHub account.
@@ -13,7 +13,8 @@ on:
   workflow_dispatch:
 
 env:
-  NAME: Gloriaverb
+  NAME: GloriaVerb
+  OLD_NAME: Gloriaverb       # previous name of the plugin, if it was renamed (its old files are removed)
 
 jobs:
   build-mac:
@@ -65,7 +66,7 @@ jobs:
           done
 
       - name: Make the installer (.dmg)
-        run: installer/mac/make_dmg.sh "$NAME" "$VERSION" "build/${NAME}_artefacts/Release" out
+        run: installer/mac/make_dmg.sh "$NAME" "$VERSION" "build/${NAME}_artefacts/Release" out "$OLD_NAME"
 
       - name: Publish the download
         uses: actions/upload-artifact@v4
@@ -99,7 +100,7 @@ jobs:
         run: |
           choco install innosetup --no-progress -y | Out-Null
           $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1
-          & $iscc.FullName "/DName=$env:NAME" "/DVersion=$env:VERSION" "/DSourceDir=$PWD\build\$($env:NAME)_artefacts\Release" "/Oout" installer\windows\installer.iss
+          & $iscc.FullName "/DName=$env:NAME" "/DOldName=$env:OLD_NAME" "/DVersion=$env:VERSION" "/DSourceDir=$PWD\build\$($env:NAME)_artefacts\Release" "/Oout" installer\windows\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-ChildItem out
 

@@ -7,6 +7,7 @@
 #include "ui/Synoptic.h"
 #include "ui/EqCurve.h"
 #include "ui/PresetBar.h"
+#include "ui/Patina.h"
 
 // The window: synoptic at the top (Delay / Reverb / EQ, drag to reorder),
 // the panel of the selected module, and the Master strip at the bottom.
@@ -72,7 +73,8 @@ private:
 
     // ---- Master ----
     SketchKnob duck { "Duck", 52 }, release { "Release", 52 }, output { "Output", 52 };
-    SketchFader destroyFader { "Destroy", false, true };
+    SketchFader destroyFader { "Gloria", false, true };   // was "Destroy" (id kept)
+    sketch::Patina patina { 0x56657262 };   // GloriaVerb's own wear
 
     double lastSignature = 0.0;
 

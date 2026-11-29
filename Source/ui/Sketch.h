@@ -16,8 +16,8 @@ namespace sketch
 
 namespace colour
 {
-    inline const juce::Colour paper   { 0xFFFBF8F1 };
-    inline const juce::Colour knob    { 0xFFFFFDF7 };
+    inline const juce::Colour paper   { 0xFFF4ECD8 };   // ecru (29/11/2026)
+    inline const juce::Colour knob    { 0xFFFAF5EA };
     inline const juce::Colour ink     { 0xFF2E2C38 };
     inline const juce::Colour soft    { 0xFF5B5866 };
     inline const juce::Colour accent  { 0xFFC2553F };

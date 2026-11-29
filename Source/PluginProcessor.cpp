@@ -29,8 +29,9 @@ GloriaverbProcessor::GloriaverbProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts (*this, nullptr, "Gloriaverb", params::createLayout())
+      apvts (*this, nullptr, "Gloriaverb", params::createLayout())   // state name kept: old sessions
 {
+    presets.adoptOldFolder ("Gloriaverb");   // GloriaVerb was Gloriaverb before 0.6.0
     using namespace params;
     auto p = [this] (const char* pid) { return apvts.getRawParameterValue (pid); };
     raw.active = p (id::active);

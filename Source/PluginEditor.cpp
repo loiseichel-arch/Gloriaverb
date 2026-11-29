@@ -66,7 +66,7 @@ GloriaverbEditor::GloriaverbEditor (GloriaverbProcessor& p)
     mix.attach (st, id::mix);
     for (auto* k : { &loCut, &hiCut, &eqLoCut, &eqHiCut }) k->setColour (colour::blue);
     damping.slider.setTooltip ("right: highs last longer, lows shorter; left: the opposite (alt-click to reset)");
-    width.slider.setTooltip ("stereo width of the reverb, same loudness at every setting; also spreads the Destroy dropouts (alt-click to reset)");
+    width.slider.setTooltip ("stereo width of the reverb, same loudness at every setting; also spreads the Gloria dropouts (alt-click to reset)");
     for (auto* k : { &depth, &rate, &loCut, &hiCut, &damping, &width, &mix })
         addChildComponent (*k);
 
@@ -201,9 +201,12 @@ void GloriaverbEditor::paintOverChildren (juce::Graphics& g)
         g.setColour (sketch::colour::paper.withAlpha (0.7f));
         g.fillRect (juce::Rectangle<float> ((float) b.getX() - 2.0f, (float) b.getY() - 2.0f, (float) b.getWidth() + 4.0f, y - (float) b.getY() - 6.0f));
     }
-    if (shownOn) return;
-    g.setColour (sketch::colour::paper.withAlpha (0.6f));
-    g.fillRect (getLocalBounds().withTrimmedTop (synArea.getY() - 6));
+    if (! shownOn)
+    {
+        g.setColour (sketch::colour::paper.withAlpha (0.6f));
+        g.fillRect (getLocalBounds().withTrimmedTop (synArea.getY() - 6));
+    }
+    patina.draw (g, getWidth(), getHeight());   // the wear, over everything
 }
 
 void GloriaverbEditor::timerCallback()
@@ -371,7 +374,7 @@ void GloriaverbEditor::paint (juce::Graphics& g)
         const float gw = (float) juce::GlyphArrangement::getStringWidth (fonts->title (58.0f), "Gloria");
         g.drawText ("Gloria", juce::Rectangle<float> (24.0f, 6.0f, gw + 4.0f, 62.0f), juce::Justification::centredLeft, false);
         g.setColour (colour::accent);
-        g.drawText ("verb", juce::Rectangle<float> (24.0f + gw, 6.0f, 200.0f, 62.0f), juce::Justification::centredLeft, false);
+        g.drawText ("Verb", juce::Rectangle<float> (24.0f + gw, 6.0f, 200.0f, 62.0f), juce::Justification::centredLeft, false);
     }
     g.setColour (colour::soft);
     g.setFont (fonts->hand (15.0f));
@@ -533,7 +536,7 @@ void GloriaverbEditor::paintMaster (juce::Graphics& g)
     const auto f = destroyFader.getBounds();
     g.setColour (colour::accent);
     g.setFont (fonts->title (32.0f));
-    g.drawText ("Destroy", juce::Rectangle<int> (f.getX() - 4, masterArea.getY() + 8, 160, 36), juce::Justification::centredLeft, false);
+    g.drawText ("Gloria", juce::Rectangle<int> (f.getX() - 4, masterArea.getY() + 8, 160, 36), juce::Justification::centredLeft, false);
     valuePill (g, destroyFader.valueText(), { (float) f.getRight() - 26.0f, (float) masterArea.getY() + 26.0f }, 902);
     g.setColour (colour::soft);
     g.setFont (fonts->hand (12.0f));

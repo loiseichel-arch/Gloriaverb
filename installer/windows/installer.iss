@@ -5,15 +5,26 @@
 #ifndef Name
   #error Name is not defined
 #endif
+; OldName: the plugin's previous name (Slapdash for GloriaSat...). The old
+; files are deleted first and the old installation is replaced (same AppId).
+#ifndef OldName
+  #define OldName ""
+#endif
+#if OldName != ""
+  #define AppIdName OldName
+#else
+  #define AppIdName Name
+#endif
 
 [Setup]
-AppId=PlanetGloria.{#Name}
+AppId=PlanetGloria.{#AppIdName}
 AppName={#Name}
 AppVersion={#Version}
 AppVerName={#Name} {#Version}
 AppPublisher=Planet Gloria
 DefaultDirName={autopf}\Planet Gloria\{#Name}
 DisableDirPage=yes
+UsePreviousAppDir=no
 DisableProgramGroupPage=yes
 OutputBaseFilename={#Name}-{#Version}-windows-setup
 ArchitecturesAllowed=x64compatible
@@ -37,6 +48,14 @@ Name: "custom"; Description: "Custom"; Flags: iscustom
 Name: "vst3"; Description: "VST3 plug-in"; Types: full custom
 Name: "app";  Description: "{#Name} app (standalone)"; Types: full custom
 Name: "aax";  Description: "AAX plug-in (Pro Tools, needs PACE signing)"; Types: custom
+
+#if OldName != ""
+[InstallDelete]
+Type: filesandordirs; Name: "{commoncf64}\VST3\{#OldName}.vst3"
+Type: filesandordirs; Name: "{commoncf64}\Avid\Audio\Plug-Ins\{#OldName}.aaxplugin"
+Type: filesandordirs; Name: "{autopf}\Planet Gloria\{#OldName}"
+Type: files; Name: "{autoprograms}\{#OldName}.lnk"
+#endif
 
 [Files]
 Source: "{#SourceDir}\VST3\{#Name}.vst3\*"; DestDir: "{commoncf64}\VST3\{#Name}.vst3"; Components: vst3; Flags: ignoreversion recursesubdirs createallsubdirs

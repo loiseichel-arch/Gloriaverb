@@ -37,6 +37,16 @@ public:
                    .getChildFile ("Planet Gloria").getChildFile (plugin).getChildFile ("Presets");
     }
 
+    // A renamed plugin (Slapdash -> GloriaSat...): its presets move from the
+    // old folder to the new one, once (only if the new one does not exist).
+    void adoptOldFolder (const juce::String& oldPluginName) const
+    {
+        const auto now = folder();
+        const auto old = now.getParentDirectory().getParentDirectory().getChildFile (oldPluginName).getChildFile ("Presets");
+        if (old.isDirectory() && ! now.exists() && now.getParentDirectory().createDirectory())
+            old.moveFileTo (now);
+    }
+
     // Every preset file, sorted by name (sub-folders first level by level).
     juce::Array<juce::File> list() const
     {

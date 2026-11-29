@@ -40,7 +40,7 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     juce::AudioProcessorValueTreeState apvts;
-    PresetManager presets { apvts, "Gloriaverb", { params::id::active } };   // a preset recalls everything but "on"
+    PresetManager presets { apvts, "GloriaVerb", { params::id::active } };   // a preset recalls everything but "on"
 
     // For the EQ curve in the window (message thread).
     double eqMagnitude (double hz) const;

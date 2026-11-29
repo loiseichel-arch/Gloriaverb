@@ -190,11 +190,11 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
 
     addChoice (id::dType,   "Delay Type",   dTypeNames(), 1);
     addChoice (id::dStereo, "Delay Stereo", dStereoNames(), 1);
-    addChoice (id::dSync,   "Delay Sync",   dSyncNames(), 0);
+    addChoice (id::dSync,   "Delay Sync",   dSyncNames(), 1);
     addFloat  (id::dTime,   "Delay Time",   logRange (1.0f, 2000.0f), 375.0f, fmtLongMs, "ms");
     addChoice (id::dNote,   "Delay Note",   noteNames(), 6);
-    addFloat  (id::dFeedback, "Delay Feedback", pct, 35.0f, fmtPct, "%");
-    addFloat  (id::dMix,    "Delay Mix",    pct, 25.0f, fmtPct, "%");
+    addFloat  (id::dFeedback, "Delay Feedback", pct, 33.0f, fmtPct, "%");
+    addFloat  (id::dMix,    "Delay Mix",    pct, 70.0f, fmtPct, "%");
 
     const std::array<float, 3> eqDef { 120.0f, 1200.0f, 6000.0f };
     for (int b = 0; b < 3; ++b)
@@ -207,7 +207,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
 
     addFloat (id::duck,    "Duck",    pct, 0.0f, fmtDuck, "%");
     addFloat (id::release, "Release", logRange (20.0f, 3000.0f), 300.0f, fmtLongMs, "ms");
-    addFloat (id::destroy, "Destroy", pct, 0.0f, fmtPct, "%");
+    addFloat (id::destroy, "Gloria", pct, 0.0f, fmtPct, "%");   // was "Destroy" (id kept for sessions)
 
     // ---- new in 0.4 ----
     addBool  (id::active,  "On",      true);

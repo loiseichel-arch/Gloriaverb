@@ -6,7 +6,7 @@ cmake_minimum_required (VERSION 3.22)
 set (CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
 set (CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
 
-project (Gloriaverb VERSION 0.5.0 LANGUAGES C CXX)
+project (GloriaVerb VERSION 0.6.0 LANGUAGES C CXX)
 
 set (CMAKE_CXX_STANDARD 17)
 set (CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -40,12 +40,13 @@ endif()
 # ---- Plugin ----------------------------------------------------------------
 # Planet Gloria: same company name and manufacturer code (Pglo) for every
 # plugin, so hosts list them together.
-juce_add_plugin (Gloriaverb
+juce_add_plugin (GloriaVerb
     COMPANY_NAME              "Planet Gloria"
     BUNDLE_ID                 "com.planetgloria.gloriaverb"
     PLUGIN_MANUFACTURER_CODE  Pglo
     PLUGIN_CODE               Glvb
-    PRODUCT_NAME              "Gloriaverb"
+    PRODUCT_NAME              "GloriaVerb"
+    PLUGIN_NAME               "GloriaVerb"
     FORMATS                   ${GV_FORMATS}
     IS_SYNTH                  FALSE
     NEEDS_MIDI_INPUT          FALSE
@@ -58,12 +59,12 @@ juce_add_plugin (Gloriaverb
     VST3_CATEGORIES           Fx Reverb
     COPY_PLUGIN_AFTER_BUILD   FALSE)
 
-target_sources (Gloriaverb PRIVATE
+target_sources (GloriaVerb PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
     Source/ui/SketchLookAndFeel.cpp)
 
-target_include_directories (Gloriaverb PRIVATE Source)
+target_include_directories (GloriaVerb PRIVATE Source)
 
 # Hand-written fonts embedded in the plugin (Patrick Hand and Caveat, SIL OFL).
 file (GLOB GLORIAVERB_FONTS CONFIGURE_DEPENDS
@@ -74,12 +75,12 @@ set (GLORIAVERB_IMPULSES
      "${CMAKE_CURRENT_SOURCE_DIR}/Assets/Impulses/spring.f32"
      "${CMAKE_CURRENT_SOURCE_DIR}/Assets/Impulses/chamber.f32")
 juce_add_binary_data (GloriaverbAssets SOURCES ${GLORIAVERB_FONTS} ${GLORIAVERB_IMPULSES})
-target_link_libraries (Gloriaverb PRIVATE GloriaverbAssets)
+target_link_libraries (GloriaVerb PRIVATE GloriaverbAssets)
 if (GLORIAVERB_FONTS)
-    target_compile_definitions (Gloriaverb PRIVATE GLORIAVERB_HAS_FONTS=1)
+    target_compile_definitions (GloriaVerb PRIVATE GLORIAVERB_HAS_FONTS=1)
 endif()
 
-target_compile_definitions (Gloriaverb PUBLIC
+target_compile_definitions (GloriaVerb PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
@@ -87,10 +88,10 @@ target_compile_definitions (Gloriaverb PUBLIC
 
 if (UNIX AND NOT APPLE)
     # Linux test builds: no audio device code needed for a plug-in.
-    target_compile_definitions (Gloriaverb PUBLIC JUCE_ALSA=0 JUCE_JACK=0)
+    target_compile_definitions (GloriaVerb PUBLIC JUCE_ALSA=0 JUCE_JACK=0)
 endif()
 
-target_link_libraries (Gloriaverb
+target_link_libraries (GloriaVerb
     PRIVATE
         juce::juce_audio_utils
         juce::juce_dsp
@@ -111,7 +112,7 @@ if (GLORIAVERB_TESTS AND UNIX AND NOT APPLE)
     target_sources (ui_snapshot PRIVATE tools/ui_snapshot.cpp Source/PluginProcessor.cpp
                     Source/PluginEditor.cpp Source/ui/SketchLookAndFeel.cpp)
     target_include_directories (ui_snapshot PRIVATE Source)
-    target_compile_definitions (ui_snapshot PRIVATE JucePlugin_Name="Gloriaverb" JucePlugin_VersionString="0.5.0" JUCE_ALSA=0 JUCE_JACK=0
+    target_compile_definitions (ui_snapshot PRIVATE JucePlugin_Name="GloriaVerb" JucePlugin_VersionString="${PROJECT_VERSION}" JUCE_ALSA=0 JUCE_JACK=0
                                 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 GLORIAVERB_HAS_FONTS=1)
     target_link_libraries (ui_snapshot PRIVATE GloriaverbAssets juce::juce_audio_utils juce::juce_dsp
                            juce::juce_recommended_config_flags)
