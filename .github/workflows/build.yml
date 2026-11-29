@@ -71,7 +71,7 @@ jobs:
       - name: Publish the download
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.NAME }}-${{ env.VERSION }}-mac-${{ matrix.runner }}
+          name: ${{ env.NAME }}-mac-${{ matrix.runner }}   # no version: stable direct links
           path: out/*.dmg
           retention-days: 30
 
@@ -107,7 +107,7 @@ jobs:
       - name: Publish the download
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.NAME }}-${{ env.VERSION }}-windows
+          name: ${{ env.NAME }}-windows   # no version: stable direct links
           path: out/*.exe
           retention-days: 30
 
