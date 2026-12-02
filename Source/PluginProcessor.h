@@ -56,7 +56,7 @@ private:
 
     struct Raw
     {
-        std::atomic<float> *active, *mode, *era, *time, *predelay, *early, *gravity, *modDepth, *modRate,
+        std::atomic<float> *active, *don, *mode, *era, *time, *predelay, *early, *gravity, *modDepth, *modRate,
                            *filtersOn, *loCut, *hiCut, *damping, *width, *mix, *soloWet,
                            *order, *delayOn, *reverbOn, *eqOn,
                            *dType, *dStereo, *dSync, *dTime, *dNote, *dFeedback, *dMix,

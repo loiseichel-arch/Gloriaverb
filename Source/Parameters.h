@@ -37,6 +37,7 @@ namespace id
     inline constexpr const char* width    = "width";
     inline constexpr const char* mix      = "mix";
     inline constexpr const char* soloWet  = "soloWet";
+    inline constexpr const char* don      = "don";       // Don Schifuso's Room: the short recording as it is
     // Delay module
     inline constexpr const char* dType    = "delayType";
     inline constexpr const char* dStereo  = "delayStereo";
@@ -57,7 +58,7 @@ namespace id
 }
 
 // Stored as indexes: only add names at the end.
-inline juce::StringArray modeNames()   { return { "Plate 140", "Plate 250", "Hall", "Room", "Non-lin", "Glorious", "Spring", "Vintage Chamber" }; }
+inline juce::StringArray modeNames()   { return { "Plate 140", "Plate 250", "Hall", "Room", "Non-lin", "Glorious", "Spring", "Vintage Chamber", "Don Schifuso's Room" }; }
 // 0.3 had Vintage / 80s / Clean: 80s (1) and Clean (2) sessions open in Clean.
 inline juce::StringArray eraNames()    { return { "Vintage", "Clean" }; }
 inline juce::StringArray dTypeNames()  { return { "Digital", "Tape" }; }
@@ -211,6 +212,9 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
 
     // ---- new in 0.4 ----
     addBool  (id::active,  "On",      true);
+
+    // ---- new in 0.7 ----
+    addBool  (id::don,     "Don",     false);
 
     return layout;
 }

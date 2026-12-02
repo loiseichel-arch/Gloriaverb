@@ -27,9 +27,9 @@ static const int block = 256;
 static bool ok = true;
 static void check (bool cond, const char* what) { if (! cond) { ok = false; std::printf ("  !! FAILED: %s\n", what); } }
 
-static const char* modeName (int m) { static const char* n[] = { "Plate 140", "Plate 250", "Hall", "Room", "Non-lin", "Glorious", "Spring", "V.Chamber" }; return n[m]; }
+static const char* modeName (int m) { static const char* n[] = { "Plate 140", "Plate 250", "Hall", "Room", "Non-lin", "Glorious", "Spring", "V.Chamber", "Don room", "Don exact" }; return n[m]; }
 
-static std::shared_ptr<const ImpulseSource> impulses[2];
+static std::shared_ptr<const ImpulseSource> impulses[numImpulses];
 
 static std::shared_ptr<const ImpulseSource> loadImpulse (const char* path, int channels)
 {
@@ -42,7 +42,7 @@ static std::shared_ptr<const ImpulseSource> loadImpulse (const char* path, int c
     return std::make_shared<const ImpulseSource> (makeImpulseSource (data.data(), (int) (data.size() / (size_t) channels), channels, 96000.0));
 }
 
-static void attachImpulses (ReverbEngine& e) { for (int k = 0; k < 2; ++k) e.setImpulse (k, impulses[k]); }
+static void attachImpulses (ReverbEngine& e) { for (int k = 0; k < numImpulses; ++k) e.setImpulse (k, impulses[k]); }
 
 static void run (ReverbEngine& e, std::vector<float>& L, std::vector<float>& R)
 {
@@ -139,6 +139,8 @@ int main()
 #endif
     impulses[0] = loadImpulse ("Assets/Impulses/spring.f32", 1);
     impulses[1] = loadImpulse ("Assets/Impulses/chamber.f32", 2);
+    impulses[2] = loadImpulse ("Assets/Impulses/donroom.f32", 2);
+    impulses[3] = loadImpulse ("Assets/Impulses/donexact.f32", 2);
 
     std::printf ("== Decay time (Clean, no modulation, no damping): RT60 of the lows (< 400 Hz) vs Time x low multiplier ==\n");
     for (int m : { 0, 1, 2, 3, 5 })
@@ -333,7 +335,7 @@ int main()
     }
 
     std::printf ("\n== Spring / Vintage Chamber: the recordings, Time and Damping ==\n");
-    for (int m : { 6, 7 })
+    for (int m : { 6, 7, 8 })
     {
         ReverbEngine probe; attachImpulses (probe);
         const float tn = probe.naturalTime (m);
@@ -378,6 +380,57 @@ int main()
             std::printf ("      Time 1.5 s, Damping %+4.0f : lows %.2f s, highs %.2f s (early decay)\n", d * 100, lo, hi);
             check (d > 0 ? lo < hi : hi < lo, "convolution: Damping");
         }
+    }
+
+    std::printf ("\n== Don Schifuso's Room, Don on: the short recording as it is (Time and Predelay frozen) ==\n");
+    {
+        ReverbEngine probe; attachImpulses (probe);
+        const float tn = probe.naturalTime (donExact);
+        std::printf ("  Don recording: natural length %.2f s (long one %.2f s)\n", tn, probe.naturalTime (8));
+        check (tn > 0.4f && tn < 1.0f, "Don impulse loaded");
+        for (float t : { 4.0f, 0.3f })
+        {
+            Settings s = base (8, t); s.don = true; s.predelayMs = 120.0f;
+            std::vector<float> L, R;
+            impulse (s, 2.0, L, R);
+            std::vector<double> edc (L.size() + 1, 0.0);
+            for (size_t i = L.size(); i-- > 0;) edc[i] = edc[i + 1] + (double) L[i] * L[i] + (double) R[i] * R[i];
+            size_t i60 = 0; while (i60 < L.size() && edc[i60] > edc[0] * 1e-6) ++i60;
+            size_t on = 0; while (on < L.size() && std::fabs (L[on]) + std::fabs (R[on]) < 1e-4f) ++on;
+            std::printf ("      Time %.1f s, Predelay 120 ms : -60 dB at %.2f s, first sound at %.1f ms\n", t, (double) i60 / fs, (double) on / fs * 1000.0);
+            check (std::fabs ((double) i60 / fs - tn) < 0.1 * tn + 0.03, "Don: Time frozen");
+            check ((double) on / fs < 0.005, "Don: Predelay frozen");
+        }
+        // Don off and on at Time = the long recording: same loudness (levels aligned)
+        auto level = [&] (bool don)
+        {
+            Settings s = base (8, 60.0f); s.don = don;
+            std::vector<float> L, R, iL, iR;
+            pinkish (L, R, (size_t) (8 * fs));
+            iL = L; iR = R;
+            render (s, L, R);
+            const size_t a = L.size() / 2, b = L.size();
+            return 10 * std::log10 ((energy (L, a, b) + energy (R, a, b)) / (energy (iL, a, b) + energy (iR, a, b)));
+        };
+        const double lOff = level (false), lOn = level (true);
+        std::printf ("  noise level: Don off (long room, Time max) %.1f dB, Don on %.1f dB\n", lOff, lOn);
+        check (std::fabs (lOff - lOn) < 2.5, "Don: levels aligned");
+        // switching Don while playing: no click
+        ReverbEngine e; attachImpulses (e);
+        Settings s = base (8, 2.0f);
+        e.setSettings (s); e.prepare (fs, block); e.setSettings (s);
+        Rng r (5);
+        double worst = 0, prev = 0;
+        std::vector<float> L (block), R (block);
+        for (int b = 0; b < (int) (3.0 * fs) / block; ++b)
+        {
+            if (b == (int) (1.5 * fs) / block) { s.don = true; e.setSettings (s); }
+            for (int i = 0; i < block; ++i) L[(size_t) i] = R[(size_t) i] = 0.1f * r.bipolar();
+            e.process (L.data(), R.data(), block);
+            for (int i = 0; i < block; ++i) { worst = std::max (worst, std::fabs (L[(size_t) i] - prev)); prev = L[(size_t) i]; }
+        }
+        std::printf ("  switching Don while playing: biggest step %.3f\n", worst);
+        check (worst < 0.5, "Don: switch without a click");
     }
 
     std::printf ("\n== Modulation: pitch swing of a 1 kHz tone through the reverb (Clean, Rate 0.6 Hz, wet only) ==\n");
@@ -538,7 +591,7 @@ int main()
         }
 
     std::printf ("\n== CPU (48 kHz stereo, reverb) ==\n");
-    for (int m : { 1, 5, 6, 7 })
+    for (int m : { 1, 5, 6, 7, 8 })
     {
         ReverbEngine e; attachImpulses (e);
         Settings s = base (m, 4.0f); s.era = 0; s.modDepth = 1.0f; s.early = 0.5f; s.loCutHz = 100; s.hiCutHz = 9000;

@@ -8,16 +8,16 @@ namespace
     // in by CMake from Assets/Impulses. Read once, shared by every instance.
     std::shared_ptr<const gv::ImpulseSource> impulse (int which)
     {
-        static std::shared_ptr<const gv::ImpulseSource> cache[2];
+        static std::shared_ptr<const gv::ImpulseSource> cache[gv::numImpulses];
         static std::mutex lock;
         const std::lock_guard<std::mutex> g (lock);
         if (cache[which] == nullptr)
         {
-            const char* data = which == 0 ? BinaryData::spring_f32 : BinaryData::chamber_f32;
-            const int bytes = which == 0 ? BinaryData::spring_f32Size : BinaryData::chamber_f32Size;
-            const int channels = which == 0 ? 1 : 2;
-            std::vector<float> f ((size_t) bytes / sizeof (float));
-            std::memcpy (f.data(), data, f.size() * sizeof (float));
+            const char* const data[] = { BinaryData::spring_f32, BinaryData::chamber_f32, BinaryData::donroom_f32, BinaryData::donexact_f32 };
+            const int bytes[] = { BinaryData::spring_f32Size, BinaryData::chamber_f32Size, BinaryData::donroom_f32Size, BinaryData::donexact_f32Size };
+            const int channels = which == 0 ? 1 : 2;   // only the spring is mono
+            std::vector<float> f ((size_t) bytes[which] / sizeof (float));
+            std::memcpy (f.data(), data[which], f.size() * sizeof (float));
             cache[which] = std::make_shared<const gv::ImpulseSource> (
                 gv::makeImpulseSource (f.data(), (int) (f.size() / (size_t) channels), channels, 96000.0));
         }
@@ -34,7 +34,7 @@ GloriaverbProcessor::GloriaverbProcessor()
     presets.adoptOldFolder ("Gloriaverb");   // GloriaVerb was Gloriaverb before 0.6.0
     using namespace params;
     auto p = [this] (const char* pid) { return apvts.getRawParameterValue (pid); };
-    raw.active = p (id::active);
+    raw.active = p (id::active);       raw.don = p (id::don);
     raw.mode = p (id::mode);           raw.era = p (id::era);
     raw.time = p (id::time);           raw.predelay = p (id::predelay);
     raw.early = p (id::early);         raw.gravity = p (id::gravity);
@@ -58,7 +58,7 @@ GloriaverbProcessor::GloriaverbProcessor()
         raw.eqQ[b]    = p (id::eqQ[b]);
     }
     eqView.prepare (48000.0);
-    for (int k = 0; k < 2; ++k) reverb.setImpulse (k, impulse (k));
+    for (int k = 0; k < gv::numImpulses; ++k) reverb.setImpulse (k, impulse (k));
 }
 
 bool GloriaverbProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -85,6 +85,7 @@ gv::Settings GloriaverbProcessor::readReverb() const
     s.hiCutHz    = raw.hiCut->load();
     s.damping    = raw.damping->load() * 0.01f;
     s.width      = raw.width->load() * 0.01f;
+    s.don        = raw.don->load() > 0.5f;
     return s;
 }
 

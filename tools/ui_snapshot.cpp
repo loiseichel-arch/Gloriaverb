@@ -182,6 +182,18 @@ int main (int argc, char** argv)
         std::unique_ptr<juce::AudioProcessorEditor> ed (q.createEditor());
         save (*ed, out + "/gv_reverb_chamber.png");
     }
+    // Don Schifuso's Room, Don off then on
+    set (q, params::id::mode, 8); set (q, params::id::time, 1.2f); set (q, params::id::predelay, 10.0f);
+    {
+        std::unique_ptr<juce::AudioProcessorEditor> ed (q.createEditor());
+        save (*ed, out + "/gv_reverb_don_off.png");
+    }
+    set (q, params::id::don, 1);
+    {
+        std::unique_ptr<juce::AudioProcessorEditor> ed (q.createEditor());
+        save (*ed, out + "/gv_reverb_don_on.png");
+    }
+    set (q, params::id::don, 0);
     set (q, params::id::active, 0);
     {
         std::unique_ptr<juce::AudioProcessorEditor> ed (q.createEditor());

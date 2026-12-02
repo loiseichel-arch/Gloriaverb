@@ -7,6 +7,7 @@
 #include "ui/Synoptic.h"
 #include "ui/EqCurve.h"
 #include "ui/PresetBar.h"
+#include "ui/DonSwitch.h"
 #include "ui/Patina.h"
 
 // The window: synoptic at the top (Delay / Reverb / EQ, drag to reorder),
@@ -34,8 +35,8 @@ private:
     void paintEq (juce::Graphics&);
     void paintMaster (juce::Graphics&);
     void drawFader (juce::Graphics&, SketchFader&, const juce::String& label,
-                    std::initializer_list<std::pair<float, const char*>> ticks, const juce::String& shown = {});
-    void valuePill (juce::Graphics&, const juce::String& text, juce::Point<float> centre, uint32_t seed);
+                    std::initializer_list<std::pair<float, const char*>> ticks, const juce::String& shown = {}, bool dim = false);
+    void valuePill (juce::Graphics&, const juce::String& text, juce::Point<float> centre, uint32_t seed, bool dim = false);
 
     GloriaverbProcessor& proc;
     SketchLookAndFeel lnf;
@@ -45,6 +46,7 @@ private:
     int panel = 1;   // 0 Delay, 1 Reverb, 2 EQ
     Synoptic synoptic;
     ResetToggle onSwitch { "on", true };   // the whole plugin on / bypass
+    DonSwitch donSwitch;                   // Don Schifuso's Room: the short recording as it is
     PresetBar presetBar;
     bool shownOn = true;
 

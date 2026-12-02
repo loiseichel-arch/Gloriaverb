@@ -6,7 +6,7 @@ cmake_minimum_required (VERSION 3.22)
 set (CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
 set (CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
 
-project (GloriaVerb VERSION 0.6.0 LANGUAGES C CXX)
+project (GloriaVerb VERSION 0.7.0 LANGUAGES C CXX)
 
 set (CMAKE_CXX_STANDARD 17)
 set (CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -73,7 +73,9 @@ file (GLOB GLORIAVERB_FONTS CONFIGURE_DEPENDS
 # The recordings behind Spring and Vintage Chamber (always built in).
 set (GLORIAVERB_IMPULSES
      "${CMAKE_CURRENT_SOURCE_DIR}/Assets/Impulses/spring.f32"
-     "${CMAKE_CURRENT_SOURCE_DIR}/Assets/Impulses/chamber.f32")
+     "${CMAKE_CURRENT_SOURCE_DIR}/Assets/Impulses/chamber.f32"
+     "${CMAKE_CURRENT_SOURCE_DIR}/Assets/Impulses/donroom.f32"
+     "${CMAKE_CURRENT_SOURCE_DIR}/Assets/Impulses/donexact.f32")
 juce_add_binary_data (GloriaverbAssets SOURCES ${GLORIAVERB_FONTS} ${GLORIAVERB_IMPULSES})
 target_link_libraries (GloriaVerb PRIVATE GloriaverbAssets)
 if (GLORIAVERB_FONTS)

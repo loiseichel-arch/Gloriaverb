@@ -8,7 +8,7 @@
 //   -> 16-line feedback delay network (Hadamard matrix), with per-line
 //      two-band decay (Time, Damping), modulation (Mod Depth / Rate) and,
 //      for the Vintage era, 16-bit words inside the loop
-//      (Spring and Vintage Chamber: convolution with Loic's own recordings
+//      (Spring, Vintage Chamber, Don Schifuso's Room: convolution with Loic's own recordings
 //      instead, Time and Damping shorten them, see Convolver.h)
 //   -> Non-lin gate / Glorious gravity envelope
 //   -> tail vibrato (Mod Depth) -> era output stage (bandwidth, converter)
@@ -27,13 +27,18 @@ namespace gv
 {
 
 // Order is stored in sessions: only add at the end.
-enum class Mode { plate140 = 0, plate250, hall, room, nonLin, glorious, spring, vintageChamber };
+enum class Mode { plate140 = 0, plate250, hall, room, nonLin, glorious, spring, vintageChamber, donRoom };
 enum class Era  { vintage = 0, clean };   // (0.3 had Vintage / 80s / Clean: 80s sessions open in Clean)
 
-constexpr int numModes = 8;
-inline bool modeAvailable (int m) { return m >= 0 && m < numModes; }
-inline bool isConvolution (int m) { return m == (int) Mode::spring || m == (int) Mode::vintageChamber; }
-inline int  impulseIndex (int m)  { return m == (int) Mode::vintageChamber ? 1 : 0; }   // 0 Spring, 1 Vintage Chamber
+constexpr int numModes = 9;
+// Don Schifuso's Room with the Don switch on: the short recording as it is
+// (inside the engine only: a 10th "mode", never stored in a session).
+constexpr int donExact = numModes;
+constexpr int numImpulses = 4;   // 0 Spring, 1 Vintage Chamber, 2 Don Schifuso's Room (long), 3 the same, Don (0.67 s)
+
+inline bool modeAvailable (int m) { return m >= 0 && m <= donExact; }
+inline bool isConvolution (int m) { return m == (int) Mode::spring || m == (int) Mode::vintageChamber || m == (int) Mode::donRoom || m == donExact; }
+inline int  impulseIndex (int m)  { return m == donExact ? 3 : m == (int) Mode::donRoom ? 2 : m == (int) Mode::vintageChamber ? 1 : 0; }
 
 struct Settings
 {
@@ -50,7 +55,11 @@ struct Settings
     float hiCutHz    = 20000.0f; // 20000 = off
     float damping    = 0.0f;     // -1 .. +1 (+ = highs last longer, lows shorter)
     float width      = 1.0f;     // 0 .. 1.5
+    bool  don        = false;    // Don Schifuso's Room: the short recording as it is (Time and Predelay frozen)
 };
+
+// The configuration the engine plays for these settings.
+inline int engineMode (const Settings& s) { return s.mode == (int) Mode::donRoom && s.don ? donExact : s.mode; }
 
 // ---------------------------------------------------------------------------
 // What makes each FDN mode
@@ -135,6 +144,7 @@ inline const ModeDesign& designFor (int mode)
         case Mode::plate250:
         case Mode::spring:
         case Mode::vintageChamber:
+        case Mode::donRoom:
         default:             return plate250;   // also used to size things in the convolution modes
     }
 }
@@ -146,11 +156,11 @@ class ReverbEngine
 public:
     static constexpr int N = 16;
 
-    // The recordings behind Spring (0) and Vintage Chamber (1). Set them
-    // before prepare(); without them those two modes are silent.
+    // The recordings behind the convolution modes (see numImpulses). Set
+    // them before prepare(); without them those modes are silent.
     void setImpulse (int which, std::shared_ptr<const ImpulseSource> src)
     {
-        if (which < 0 || which > 1) return;
+        if (which < 0 || which >= numImpulses) return;
         sources[which] = std::move (src);
         kernels[which].reset();
     }
@@ -170,7 +180,7 @@ public:
 
         // the impulses at this rate (heavy, only when the rate changes)
         int maxTaps = 0;
-        for (int k = 0; k < 2; ++k)
+        for (int k = 0; k < numImpulses; ++k)
         {
             if (sources[k] != nullptr && (kernels[k] == nullptr || std::fabs (kernels[k]->fs - fs) > 0.5))
                 kernels[k] = sharedKernel (sources[k], fs);
@@ -199,7 +209,7 @@ public:
         current = -1;
         pendingMode = -1;
         fade = 1.0f;
-        configure (settings.mode);
+        configure (engineMode (settings));
         applySettings (settings, true);
         reset();
     }
@@ -228,7 +238,7 @@ public:
     // Call once per block (cheap when nothing changed).
     void setSettings (const Settings& s)
     {
-        if (s.mode != settings.mode && current >= 0) pendingMode = s.mode;
+        if (engineMode (s) != engineMode (settings) && current >= 0) pendingMode = engineMode (s);   // the Don switch fades like a mode change
         applySettings (s, false);
     }
 
@@ -486,7 +496,8 @@ private:
             gHigh[k] = std::min (0.99999f, (float) std::exp (-6.907755 * baseLen[k] / (tHigh * fs)));
         }
 
-        predelayTarget = (float) (std::clamp (s.predelayMs, 0.0f, 250.0f) * 0.001 * fs);
+        // Don: Predelay frozen at 0 (the recording keeps its own 0.7 ms)
+        predelayTarget = current == donExact ? 0.0f : (float) (std::clamp (s.predelayMs, 0.0f, 250.0f) * 0.001 * fs);
         if (force) predelayCur = predelayTarget;
         const bool hasEarly = ! isGlorious && ! isConvolution (current);
         earlyGain = hasEarly ? std::clamp (s.early, 0.0f, 1.0f) : 0.0f;
@@ -518,14 +529,14 @@ private:
         const float swellTime = std::clamp (t * (gv < 0.0f ? 0.25f : 0.12f), 0.15f, 10.0f);
         swellRate = 1.0f - timeCoef (fs, swellTime);
 
-        // Spring / Vintage Chamber: Time shortens the recording (it cannot make
+        // Convolution modes: Time shortens the recording (it cannot make
         // it longer); Damping shortens the lows (right) or the highs (left).
         if (isConvolution (current))
         {
             const float tn = naturalTime (current);
             if (tn > 0.0f)
             {
-                const float te = std::min (t, tn);
+                const float te = current == donExact ? tn : std::min (t, tn);   // Don: Time frozen (as recorded)
                 const float tl = std::min (tn, te * std::pow (2.0f, -1.0f * d));
                 const float th = std::min (tn, te * std::pow (2.0f,  1.2f * d));
                 conv.setDecay (6.907755f * (1.0f / tl - 1.0f / tn), 6.907755f * (1.0f / th - 1.0f / tn));
@@ -612,8 +623,8 @@ private:
     DelayLine lines[N];
     DelayLine pre[2];
     Allpass diff[2][4];
-    std::shared_ptr<const ImpulseSource> sources[2];
-    std::shared_ptr<const ConvKernel> kernels[2];
+    std::shared_ptr<const ImpulseSource> sources[numImpulses];
+    std::shared_ptr<const ConvKernel> kernels[numImpulses];
     Convolver conv;
     float baseLen[N] {}, gLow[N] {}, gHigh[N] {}, outSignL[N] {}, outSignR[N] {}, inSign[N] {};
     float damp[N] {};

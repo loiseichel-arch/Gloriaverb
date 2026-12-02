@@ -1,4 +1,6 @@
-# GloriaVerb v0.6 (ex-Gloriaverb)
+# GloriaVerb v0.7 (ex-Gloriaverb)
+
+**0.7.0** : nouveau mode **Don Schifuso's Room** (la réverb préférée de Loïs, enregistrée deux fois) avec son switch **Don** ; les 9 modes tiennent sur une ligne (le sélecteur d'époque est plus étroit).
 
 **0.6.0** : nouveau nom **GloriaVerb** (V majuscule ; sessions et presets inchangés, l'installateur remplace l'ancien Gloriaverb), **Destroy s'appelle maintenant Gloria**, nouveaux réglages par défaut du Delay (Tape, Wide, **Sync**, 1/8 pointée, Feedback **33 %**, Mix **70 %**), fond écru et patine d'usure très discrète comme toute la famille (GloriaComp, GloriaSat, GloriaVib).
 
@@ -20,7 +22,7 @@ Algorithmique, sauf deux modes faits par convolution d'enregistrements de Loïs 
 
 ## Reverb
 
-- **8 modes** :
+- **9 modes** :
   - **Plate 140** : plaque d'acier façon EMT 140, très dense dès l'attaque, brillante.
   - **Plate 250** : façon EMT 250, mouvement façon chorus, queue plus sombre, graves un peu plus pleins.
   - **Hall** : grand espace, premières réflexions étalées, queue chaude.
@@ -29,7 +31,10 @@ Algorithmique, sauf deux modes faits par convolution d'enregistrements de Loïs 
   - **Glorious** : immense, très dense, modulation lente et profonde. Le fader Early Ref devient **Gravity** : +100 = déclin normal ; en descendant, chaque attaque creuse la queue qui **enfle** ensuite.
   - **Spring** : le ressort de la Space Echo de Loïs, enregistré (balayage 96 kHz / 24 bits, déconvolué). Mono, la stéréo est faite par décorrélation. Longueur naturelle 2,8 s.
   - **Vintage Chamber** : la chambre préférée de Loïs, enregistrée en stéréo de la même façon. Longueur naturelle 3,3 s.
-  - Dans ces deux modes (convolution sans latence) :
+  - **Don Schifuso's Room** : une pièce enregistrée par Loïs en stéréo, deux fois : une version longue (4,5 s) et la version idéale (0,63 s). Le predelay de 12 ms du bounce est retiré (la pièce garde ses 0,7 ms à elle). À la place d'Early Ref, le switch **Don** (un chapeau qui se met en biais) :
+    - **Don éteint** : la version longue, que Time raccourcit (jusqu'à 4,5 s).
+    - **Don allumé** : la version idéale **telle quelle** : Time et Predelay sont figés (grisés). Damping, Mod, Filters, Width, Mix, Solo Wet et l'époque restent actifs. Les deux versions sont au même niveau (Time au maximum), basculer Don ne fait pas sauter le volume ; le passage est fondu comme un changement de mode.
+  - Dans ces trois modes (convolution sans latence) :
     - **Time** raccourcit l'enregistrement, il ne peut pas l'allonger : le fader est bloqué à la longueur naturelle (repère « max », le haut du fader est grisé). Si Time était plus long dans un autre mode, il reste enregistré tel quel et revient quand tu changes de mode.
     - **Damping** : à droite, les graves s'éteignent plus vite ; à gauche, les aigus (coupure vers 700 Hz).
     - Predelay, Mod (vibrato de la queue), Filters, Width, Mix, Solo Wet et l'époque Vintage marchent comme ailleurs. Early Ref est grisé (les enregistrements ont déjà leurs réflexions).
@@ -76,14 +81,14 @@ Reverb seule, Plate 250, Vintage, Time 2 s, Predelay 0 ms, Early Ref 30 %, Gravi
 - Glorious : Gravity +100 = la queue baisse de 19 dB ; −100 = elle monte de 16 dB.
 - Convolution : écart de −131 dB avec une convolution directe (aucune latence : le premier échantillon sort tout de suite). Time sur les enregistrements : Spring −60 dB à 1,97 s pour 2 s, 0,97 s pour 1 s, 0,30 s pour 0,3 s ; Vintage Chamber 1,96 / 0,98 / 0,31 s ; au-delà de la longueur naturelle, l'enregistrement tel quel.
 - Silence en entrée : silence en sortie dans les deux époques (plus de souffle).
-- Queues de 60 s : stables dans les 8 modes et les 2 époques (100 s testées, modulation à fond).
+- Queues de 60 s : stables dans les 9 modes et les 2 époques (100 s testées, modulation à fond).
 - Delay : Mono / Wide / Ping-pong conformes ; Tape à 100 % de feedback reste bornée (30 s testées) ; 1/8 pointée à 120 BPM = 375 ms.
 - EQ : low shelf +6 dB à 200 Hz → +6,0 dB à 30 Hz, +2,9 dB à 200 Hz ; cloche −6 dB à 2 kHz → −6,0 dB ; high shelf +6 dB à 8 kHz → +2,7 dB à 8 kHz, +6,0 dB à 20 kHz.
 - Bypass : 5 ms après l'arrêt, la sortie est exactement le signal d'entrée ; en rallumant, plus rien de l'ancienne queue.
 - Modulation (son de 1 kHz, Rate 0,6 Hz) : à Depth 30 %, environ ±15 à 30 cents selon le mode ; à 100 %, environ ±50 (Glorious, plus lent) à ±130 cents (Room).
 - Gloria : à 30 %, environ 6 dropouts par seconde (médiane 9 ms) ; à 100 %, environ 25 par seconde (médiane 15 ms), le son décroche 35 à 45 % du temps.
 - Duck à fond : −20 dB pendant le jeu, −11,5 dB 0,2 s après, 0 dB 1,5 s après (Release 300 ms).
-- Les 6 ordres × 8 modes, tous les modules allumés : sortie finie et bornée.
+- Les 6 ordres × 9 modes, tous les modules allumés : sortie finie et bornée.
 - Charge de la réverb : 3 à 4,5 % d'un cœur pour les modes algorithmiques, 3,5 à 5,5 % pour Spring et Vintage Chamber (48 kHz, stéréo).
 
 ## Télécharger et installer
@@ -110,7 +115,7 @@ Test du son, sans JUCE (depuis la racine du dépôt) : `g++ -O2 -std=c++17 -I So
 
 ## Impulsions
 
-`Assets/Impulses/spring.f32` (mono) et `chamber.f32` (stéréo) : 96 kHz, float32, canaux à la suite, intégrées au plugin. Elles sont faites par `tools/make_impulses.py` à partir des enregistrements du balayage (déconvolution, retrait du retard initial, fin coupée à −70 dB, même énergie pour tous).
+`Assets/Impulses/spring.f32` (mono), `chamber.f32`, `donroom.f32` et `donexact.f32` (stéréo) : 96 kHz, float32, canaux à la suite, intégrées au plugin. Elles sont faites par `tools/make_impulses.py` à partir des enregistrements du balayage (déconvolution, retrait du retard initial ou du predelay du bounce, fin coupée à −70 dB ou au bruit de fond, même énergie pour tous ; Don +2 dB pour sonner comme les autres).
 
 ## Polices
 

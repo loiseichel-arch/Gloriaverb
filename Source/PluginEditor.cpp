@@ -46,6 +46,11 @@ GloriaverbEditor::GloriaverbEditor (GloriaverbProcessor& p)
     gravityFader.attach (st, id::gravity);
     gravityFader.slider.setTooltip ("+100: normal decay; going down, the tail swells after each attack (alt-click to reset)");
     // Spring / Vintage Chamber: Time can shorten the recording, not make it longer
+    donSwitch.attach (st, id::don);
+    donSwitch.setTooltip ("Don: the room exactly as recorded, Time and Predelay frozen (alt-click to reset)");
+    donSwitch.snapHat();
+    addChildComponent (donSwitch);
+
     timeFader.slider.onValueChange = [this]
     {
         const int m = juce::roundToInt (value (params::id::mode));
@@ -158,7 +163,12 @@ void GloriaverbEditor::updateVisibility()
                                 (juce::Component*) &mix, (juce::Component*) &soloWet, (juce::Component*) &filtersSwitch })
         c->setVisible (rv);
     const bool conv = gv::isConvolution (mode);
-    earlyFader.setVisible (rv && mode != (int) gv::Mode::glorious);
+    const bool donMode = mode == (int) gv::Mode::donRoom, don = donMode && value (params::id::don) > 0.5f;
+    earlyFader.setVisible (rv && mode != (int) gv::Mode::glorious && ! donMode);
+    donSwitch.setVisible (rv && donMode);
+    donSwitch.syncHat();
+    // Don: Time and Predelay frozen (the recording as it is)
+    for (auto* f : { &timeFader, &predelayFader }) { f->setEnabled (! don); f->setAlpha (don ? 0.3f : 1.0f); }
     earlyFader.setEnabled (! conv);
     earlyFader.setAlpha (conv ? 0.3f : 1.0f);
     earlyFader.slider.setTooltip (conv ? "no early reflections in the recordings" : "early ref (alt-click to reset)");
@@ -194,7 +204,7 @@ void GloriaverbEditor::paintOverChildren (juce::Graphics& g)
 {
     // Spring / Vintage Chamber: the part of the Time fader above the recording is out of reach
     const int mode = juce::roundToInt (value (params::id::mode));
-    if (panel == 1 && gv::isConvolution (mode))
+    if (panel == 1 && gv::isConvolution (mode) && ! (mode == (int) gv::Mode::donRoom && value (params::id::don) > 0.5f))
     {
         const auto b = timeFader.getBounds();
         const float y = (float) b.getY() + (float) timeFader.slider.getPositionOfValue ((double) proc.naturalTime (mode));
@@ -214,7 +224,7 @@ void GloriaverbEditor::timerCallback()
     using namespace params;
     double sig = 0.0;
     int k = 1;
-    for (const char* pid : { id::active, id::mode, id::filtersOn, id::dSync, id::order, id::delayOn, id::reverbOn, id::eqOn,
+    for (const char* pid : { id::don, id::active, id::mode, id::filtersOn, id::dSync, id::order, id::delayOn, id::reverbOn, id::eqOn,
                              id::loCut, id::hiCut, id::eqFreq[0], id::eqFreq[1], id::eqFreq[2],
                              id::eqGain[0], id::eqGain[1], id::eqGain[2], id::eqQ[0], id::eqQ[1], id::eqQ[2],
                              id::dType, id::dStereo, id::dNote })
@@ -236,8 +246,9 @@ void GloriaverbEditor::resized()
 
     // ---- Reverb ----
     const int px = panelArea.getX() + 16, py = panelArea.getY() + 12;
-    modeSel->setBounds (px + 74, py, juce::jmin (620, modeSel->idealWidth()), 36);
-    eraSel->setBounds (panelArea.getRight() - 16 - 230, py + 2, 230, 32);
+    // the era selector only has two positions: narrow, so the nine modes fit on one line
+    eraSel->setBounds (panelArea.getRight() - 16 - 140, py + 2, 140, 32);
+    modeSel->setBounds (px + 74, py, juce::jmin (eraSel->getX() - 12 - (px + 74), modeSel->idealWidth()), 36);
 
     faderBox = { px, py + 50, 300, panelArea.getBottom() - 12 - (py + 50) };
     const int colW = (faderBox.getWidth() - 20) / 3;
@@ -248,6 +259,7 @@ void GloriaverbEditor::resized()
         x += colW;
     }
     gravityFader.setBounds (earlyFader.getBounds());
+    donSwitch.setBounds (juce::Rectangle<int> (90, 200).withCentre ({ earlyFader.getBounds().getCentreX(), faderBox.getY() + 40 + 100 }));
 
     const auto right = juce::Rectangle<int> (faderBox.getRight() + 16, faderBox.getY(),
                                              panelArea.getRight() - 16 - (faderBox.getRight() + 16), faderBox.getHeight());
@@ -330,18 +342,18 @@ void GloriaverbEditor::resized()
 
 // ---------------------------------------------------------------------------
 
-void GloriaverbEditor::valuePill (juce::Graphics& g, const juce::String& text, juce::Point<float> centre, uint32_t seed)
+void GloriaverbEditor::valuePill (juce::Graphics& g, const juce::String& text, juce::Point<float> centre, uint32_t seed, bool dim)
 {
     const float tw = (float) juce::GlyphArrangement::getStringWidth (fonts->hand (15.0f), text) + 18.0f;
     const auto pill = juce::Rectangle<float> (tw, 24.0f).withCentre (centre);
-    box (g, pill, seed, colour::accent, 1.6f);
+    box (g, pill, seed, dim ? colour::soft.withAlpha (0.35f) : colour::accent, 1.6f);
     g.setColour (colour::knob);
     g.setFont (fonts->hand (15.0f));
     g.drawText (text, pill, juce::Justification::centred, false);
 }
 
 void GloriaverbEditor::drawFader (juce::Graphics& g, SketchFader& f, const juce::String& label,
-                                  std::initializer_list<std::pair<float, const char*>> ticks, const juce::String& shown)
+                                  std::initializer_list<std::pair<float, const char*>> ticks, const juce::String& shown, bool dim)
 {
     const auto b = f.getBounds();
     const int cx = b.getCentreX();
@@ -358,7 +370,7 @@ void GloriaverbEditor::drawFader (juce::Graphics& g, SketchFader& f, const juce:
         g.drawText (t.second, juce::Rectangle<float> ((float) b.getX() - 50.0f, y - 8.0f, 46.0f, 16.0f),
                     juce::Justification::centredRight, false);
     }
-    valuePill (g, shown.isNotEmpty() ? shown : f.valueText(), { (float) cx, (float) faderBox.getBottom() - 26.0f }, seedOf (label) + 5);
+    valuePill (g, shown.isNotEmpty() ? shown : f.valueText(), { (float) cx, (float) faderBox.getBottom() - 26.0f }, seedOf (label) + 5, dim);
 }
 
 void GloriaverbEditor::paint (juce::Graphics& g)
@@ -402,7 +414,15 @@ void GloriaverbEditor::paintReverb (juce::Graphics& g)
 
     box (g, faderBox.toFloat(), 101, colour::tint.withAlpha (0.45f), 2.0f);
     const int mode = juce::roundToInt (value (params::id::mode));
-    if (gv::isConvolution (mode))
+    const bool don = mode == (int) gv::Mode::donRoom && value (params::id::don) > 0.5f;
+    const juce::String dash (juce::CharPointer_UTF8 ("\xe2\x80\x94"));
+    if (don)
+    {
+        // Don: the short recording as it is, Time frozen at its length
+        const float tn = proc.naturalTime (gv::donExact);
+        drawFader (g, timeFader, "Time", { { 0.5f, "0.5 s" }, { 0.1f, "0.1 s" } }, params::fmtTime (tn, 0), true);
+    }
+    else if (gv::isConvolution (mode))
     {
         // the recording sets the longest Time: shown as "max"
         const float tn = proc.naturalTime (mode);
@@ -412,8 +432,18 @@ void GloriaverbEditor::paintReverb (juce::Graphics& g)
     else
         drawFader (g, timeFader, mode == (int) gv::Mode::nonLin ? juce::String (juce::CharPointer_UTF8 ("Time \xc2\xb7 gate")) : "Time",
                    { { 60.0f, "60 s" }, { 12.0f, "12 s" }, { 2.4f, "2.4 s" }, { 0.5f, "0.5 s" }, { 0.1f, "0.1 s" } });
-    drawFader (g, predelayFader, "Predelay", { { 250.0f, "250 ms" }, { 125.0f, "125 ms" }, { 0.0f, "0 ms" } });
-    if (mode == (int) gv::Mode::glorious)
+    drawFader (g, predelayFader, "Predelay", { { 250.0f, "250 ms" }, { 125.0f, "125 ms" }, { 0.0f, "0 ms" } }, don ? dash : juce::String(), don);
+    if (mode == (int) gv::Mode::donRoom)
+    {
+        // the Don column, in place of Early Ref
+        const int cx = earlyFader.getBounds().getCentreX();
+        g.setColour (colour::ink);
+        g.setFont (fonts->hand (17.0f));
+        g.drawText ("Don", juce::Rectangle<int> (cx - 60, faderBox.getY() + 10, 120, 22), juce::Justification::centred, false);
+        valuePill (g, don ? params::fmtTime (proc.naturalTime (gv::donExact), 0) : params::fmtTime (proc.naturalTime (mode), 0) + " max",
+                   { (float) cx, (float) faderBox.getBottom() - 26.0f }, seedOf ("Don") + 5);
+    }
+    else if (mode == (int) gv::Mode::glorious)
         drawFader (g, gravityFader, "Gravity", { { 100.0f, "+100" }, { 0.0f, "0" }, { -100.0f, "-100" } });
     else
         drawFader (g, earlyFader, "Early Ref", { { 100.0f, "100%" }, { 50.0f, "50%" }, { 0.0f, "0%" } },
