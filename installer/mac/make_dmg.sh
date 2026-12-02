@@ -88,5 +88,8 @@ cp "$WORK/res/readme.txt" "$DMGDIR/Read me.txt"
 mkdir -p "$DMGDIR/Licenses"
 cp "$HERE/../../Assets/Fonts/"OFL-*.txt "$DMGDIR/Licenses/"
 
-hdiutil create -volname "$NAME $VERSION" -srcfolder "$DMGDIR" -ov -format UDZO "$OUT/$NAME-$VERSION-mac.dmg"
+# hdiutil's own size guess is sometimes too small ("No space left on
+# device", seen with GloriaVerb 0.7.0 and its recordings): give it the size.
+SIZE_MB=$(( $(du -sm "$DMGDIR" | cut -f1) * 13 / 10 + 20 ))
+hdiutil create -volname "$NAME $VERSION" -srcfolder "$DMGDIR" -size "${SIZE_MB}m" -fs HFS+ -ov -format UDZO "$OUT/$NAME-$VERSION-mac.dmg"
 echo "built $OUT/$NAME-$VERSION-mac.dmg"
